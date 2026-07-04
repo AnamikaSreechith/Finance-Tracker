@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">💳</span>
+      <span class="brand-name">Finance Tracker</span>
+    </div>
+
+    <nav class="nav">
+      <a href="#" class="nav-item active" data-target="section-dashboard">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <a href="#" class="nav-item" data-target="section-transactions">
+        <span class="nav-icon">📋</span> Transactions
+      </a>
+      <a href="#" class="nav-item" data-target="section-placeholder" data-label="Income">
+        <span class="nav-icon">⬆️</span> Income
+      </a>
+      <a href="#" class="nav-item" data-target="section-placeholder" data-label="Expenses">
+        <span class="nav-icon">⬇️</span> Expenses
+      </a>
+      <a href="#" class="nav-item" data-target="section-placeholder" data-label="Budgets">
+        <span class="nav-icon">🗂️</span> Budgets
+      </a>
+      <a href="#" class="nav-item" data-target="section-placeholder" data-label="Reports">
+        <span class="nav-icon">📊</span> Reports
+      </a>
+      <a href="#" class="nav-item" data-target="section-placeholder" data-label="Goals">
+        <span class="nav-icon">🎯</span> Goals
+      </a>
+      <a href="#" class="nav-item" data-target="section-placeholder" data-label="Settings">
+        <span class="nav-icon">⚙️</span> Settings
+      </a>
+    </nav>
+
+    <a href="#" class="logout">
+      <span class="nav-icon">🚪</span> Logout
+    </a>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <main class="main">
+
+    <header class="topbar">
+      <div>
+        <h1>{{ greeting }}, {{ user_name }} 👋</h1>
+        <p class="sub">Here's your finance overview</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" title="Notifications">🔔</button>
+        <div class="avatar">{{ user_name[0] }}</div>
+      </div>
+    </header>
+
+    <!-- ============ Dashboard section ============ -->
+    <section id="section-dashboard" class="section active">
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Balance</span>
+            <span class="stat-icon purple">💼</span>
+          </div>
+          <div class="stat-value">₹{{ '{:,.0f}'.format(balance) }}</div>
+          {% if deltas.balance is not none %}
+          <span class="stat-delta {{ 'up' if deltas.balance >= 0 else 'down' }}">
+            {{ '+' if deltas.balance >= 0 else '' }}{{ deltas.balance }}% from last month
+          </span>
+          {% else %}
+          <span class="stat-delta neutral">No data last month</span>
+          {% endif %}
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Income</span>
+            <span class="stat-icon green">⬆️</span>
+          </div>
+          <div class="stat-value">₹{{ '{:,.0f}'.format(income) }}</div>
+          {% if deltas.income is not none %}
+          <span class="stat-delta {{ 'up' if deltas.income >= 0 else 'down' }}">
+            {{ '+' if deltas.income >= 0 else '' }}{{ deltas.income }}% from last month
+          </span>
+          {% else %}
+          <span class="stat-delta neutral">No data last month</span>
+          {% endif %}
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Expenses</span>
+            <span class="stat-icon pink">⬇️</span>
+          </div>
+          <div class="stat-value">₹{{ '{:,.0f}'.format(expense) }}</div>
+          {% if deltas.expense is not none %}
+          <span class="stat-delta {{ 'down' if deltas.expense >= 0 else 'up' }}">
+            {{ '+' if deltas.expense >= 0 else '' }}{{ deltas.expense }}% from last month
+          </span>
+          {% else %}
+          <span class="stat-delta neutral">No data last month</span>
+          {% endif %}
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Savings</span>
+            <span class="stat-icon blue">🥧</span>
+          </div>
+          <div class="stat-value">₹{{ '{:,.0f}'.format(savings) }}</div>
+          {% if deltas.savings is not none %}
+          <span class="stat-delta {{ 'up' if deltas.savings >= 0 else 'down' }}">
+            {{ '+' if deltas.savings >= 0 else '' }}{{ deltas.savings }}% from last month
+          </span>
+          {% else %}
+          <span class="stat-delta neutral">No data last month</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Expense Overview</h2>
+            <span class="pill">This Month</span>
+          </div>
+          {% if recent and expense > 0 %}
+          <div class="donut-wrap">
+            <canvas id="categoryChart"></canvas>
+            <div class="donut-center">
+              <span class="donut-total">₹{{ '{:,.0f}'.format(expense) }}</span>
+              <span class="donut-label">Total Expenses</span>
+            </div>
+          </div>
+          <ul class="legend-list" id="legendList"></ul>
+          {% else %}
+          <p class="empty-note">No expenses logged yet — add one to see the breakdown.</p>
+          {% endif %}
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Recent Transactions</h2>
+            <a href="#" class="link" data-target="section-transactions">View All</a>
+          </div>
+          {% if recent %}
+          <ul class="tx-list">
+            {% for t in recent %}
+            <li>
+              <span class="tx-icon {{ 'income' if t.type == 'income' else 'expense' }}">{{ t.icon }}</span>
+              <span class="tx-info">
+                <span class="tx-category">{{ t.category }}</span>
+                <span class="tx-date">{{ t.date }}</span>
+              </span>
+              <span class="tx-amount {{ t.type }}">
+                {{ '+' if t.type == 'income' else '−' }}₹{{ '{:,.0f}'.format(t.amount) }}
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="empty-note">No transactions yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Monthly Overview</h2>
+          <div class="legend-inline">
+            <span><i class="dot income"></i> Income</span>
+            <span><i class="dot expense"></i> Expenses</span>
+          </div>
+        </div>
+        <canvas id="trendChart" height="90"></canvas>
+      </div>
+    </section>
+
+    <!-- ============ Transactions section ============ -->
+    <section id="section-transactions" class="section">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>All Transactions</h2>
+          <button class="primary-btn" id="openAddModal">+ Add Transaction</button>
+        </div>
+
+        {% if transactions %}
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Note</th>
+              <th class="right">Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td>{{ t['date'] }}</td>
+              <td><span class="tag {{ t['type'] }}">{{ t['category'] }}</span></td>
+              <td class="note-cell">{{ t['note'] or '—' }}</td>
+              <td class="right {{ t['type'] }}">
+                {{ '+' if t['type'] == 'income' else '−' }}₹{{ '%.2f'|format(t['amount']) }}
+              </td>
+              <td class="right">
+                <form action="{{ url_for('delete_transaction', tx_id=t['id']) }}" method="POST">
+                  <button type="submit" class="void-btn" title="Delete entry">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="empty-note">No transactions yet. Click "+ Add Transaction" to log your first one.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- ============ Placeholder section for non-wired nav items ============ -->
+    <section id="section-placeholder" class="section">
+      <div class="panel placeholder-panel">
+        <span class="placeholder-icon">🚧</span>
+        <h2 id="placeholderTitle">Coming soon</h2>
+        <p>This section isn't built yet — happy to add it if you'd like it wired up next.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ Add Transaction modal ============ -->
+<div class="modal-overlay hidden" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Transaction</h2>
+      <button class="icon-btn" id="closeAddModal">✕</button>
+    </div>
+    <form action="{{ url_for('add_transaction') }}" method="POST" class="entry-form">
+      <div class="type-toggle">
+        <input type="radio" id="type-expense" name="type" value="expense" checked>
+        <label for="type-expense">Expense</label>
+        <input type="radio" id="type-income" name="type" value="income">
+        <label for="type-income">Income</label>
+      </div>
+
+      <label class="field">
+        <span>Date</span>
+        <input type="date" name="date" value="{{ today }}" required>
+      </label>
+
+      <label class="field">
+        <span>Category</span>
+        <input type="text" name="category" placeholder="e.g. Groceries, Salary, Rent" required>
+      </label>
+
+      <label class="field">
+        <span>Amount (₹)</span>
+        <input type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+      </label>
+
+      <label class="field">
+        <span>Note <em>(optional)</em></span>
+        <input type="text" name="note" placeholder="A short memo">
+      </label>
+
+      <button type="submit" class="primary-btn full-width">Save Transaction</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
